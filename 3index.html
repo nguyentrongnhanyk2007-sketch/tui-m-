@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Web Bóc Túi Mù — Siêu Xịn</title>
+  <style>
+    :root{--bg:#fff0f6;--card:#fff;--accent:#ff4da6;--muted:#6b6b6b}
+    *{box-sizing:border-box}
+    body{margin:0;font-family:Inter,system-ui,Arial;background:linear-gradient(180deg,#fff0f6 0%, #fff 60%);color:#222}
+    .wrap{max-width:980px;margin:32px auto;padding:20px}
+    header{display:flex;align-items:center;gap:16px}
+    h1{margin:0;font-size:24px}
+    .controls{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+
+    .panel{background:var(--card);border-radius:12px;padding:16px;box-shadow:0 6px 24px rgba(0,0,0,0.08)}
+
+    .left{width:56%;float:left}
+    .right{width:40%;float:right}
+
+    .bag-area{height:420px;display:flex;align-items:center;justify-content:center;position:relative}
+
+    /* bag */
+    .bag{width:320px;height:380px;position:relative;cursor:pointer;user-select:none}
+    .bag .cover{position:absolute;left:0;right:0;top:0;height:65%;background:linear-gradient(180deg,#ff7aa9,#ff4da6);border-radius:20px 20px 8px 8px;display:flex;align-items:flex-start;justify-content:center;overflow:hidden;transition:transform 900ms cubic-bezier(.2,.9,.3,1)}
+    .bag.open .cover{transform:translateY(-120%);}    
+    .bag .sticker{position:absolute;left:50%;transform:translateX(-50%);top:60px;background:rgba(255,255,255,0.12);padding:8px 14px;border-radius:999px;color:white;font-weight:600}
+    .bag .body{position:absolute;left:0;right:0;bottom:0;height:40%;background:linear-gradient(180deg,#fff,#ffe6f0);border-radius:14px;display:flex;align-items:center;justify-content:center}
+    .prize-card{width:220px;height:160px;border-radius:12px;background:linear-gradient(180deg,#fff,#fff0f8);box-shadow:0 10px 30px rgba(255,77,166,.15);display:flex;flex-direction:column;align-items:center;justify-content:center;transform:rotateX(90deg);transition:transform 800ms ease,opacity .5s}
+    .bag.open .prize-card{transform:rotateX(0deg);}
+    .prize-image{width:88px;height:88px;border-radius:10px;background:#fff;display:flex;align-items:center;justify-content:center;font-weight:700}
+    .prize-name{margin-top:10px;font-weight:700}
+
+    /* settings list */
+    .list{margin-top:12px;display:grid;grid-template-columns:1fr 72px;gap:8px}
+    .item{display:flex;gap:8px;align-items:center;padding:8px;border-radius:8px;border:1px dashed rgba(0,0,0,0.06)}
+    .item input[type=text]{border:0;background:transparent;width:100%}
+    .item .prob{width:72px}
+
+    .actions{display:flex;gap:8px}
+
+    /* modal */
+    .modal-back{position:fixed;inset:0;background:rgba(0,0,0,0.35);display:none;align-items:center;justify-content:center}
+    .modal-back.show{display:flex}
+    .modal{width:520px;background:white;padding:18px;border-radius:12px}
+
+    /* confetti canvas */
+    canvas{position:fixed;left:0;top:0;pointer-events:none}
+
+    /* responsive */
+    @media(max-width:900px){.left,.right{width:100%;float:none}.bag-area{height:320px}.bag{transform:scale(.9)}}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <img src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='52' height='52'><rect rx='12' width='52' height='52' fill='%23ff4da6'/><text x='50%' y='55%' font-size='20' text-anchor='middle' fill='white' font-family='Arial' font-weight='700'>TM</text></svg>" alt="logo" style="width:52px;height:52px;border-radius:8px;">
+      <div>
+        <h1>Web Bóc Túi Mù — Siêu Xịn</h1>
+        <div style="color:var(--muted);font-size:13px">Hiệu ứng mở túi, cài đặt xác suất, ảnh, lưu local, xuất kết quả</div>
+      </div>
+    </header>
+
+    <div style="height:18px"></div>
+
+    <div class="left panel">
+      <div class="bag-area">
+        <div class="bag" id="bag" title="Click để bóc túi">
+          <div class="cover">
+            <div class="sticker">TÚI MÙ</div>
+            <svg width="100%" height="100%" viewBox="0 0 320 240" preserveAspectRatio="none" style="pointer-events:none;opacity:.9">
+              <defs>
+                <filter id="s"><feTurbulence baseFrequency="0.9" numOctaves="1" stitchTiles="stitch"/></filter>
+              </defs>
+              <rect x="0" y="0" width="320" height="160" rx="20" fill="rgba(255,255,255,0.06)"/>
+            </svg>
+          </div>
+          <div class="body">
+            <div class="prize-card" id="prizeCard">
+              <div class="prize-image" id="prizeImg">🎁</div>
+              <div class="prize-name" id="prizeName">BẤM BÓC ĐỂ XEM</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div style="height:14px"></div>
+      <div class="actions" style="justify-content:space-between;align-items:center">
+        <div>
+          <button id="openBtn">Bóc ngay</button>
+          <button id="randomBtn">Chọn ngẫu nhiên</button>
+        </div>
+        <div style="color:var(--muted);font-size:13px">Lần mở: <span id="count">0</span></div>
+      </div>
+
+      <div style="height:12px"></div>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+        <button id="configBtn">Cài đặt túi</button>
+        <button id="saveBtn">Lưu</button>
+        <button id="loadBtn">Tải</button>
+        <button id="resetBtn">Đặt lại</button>
+      </div>
+
+      <div style="height:12px"></div>
+      <div style="color:var(--muted);font-size:13px">Kết quả gần nhất:</div>
+      <div id="lastResult" style="margin-top:8px;padding:10px;border-radius:8px;border:1px solid rgba(0,0,0,0.06);background:#fff">Chưa có</div>
+    </div>
+
+    <div class="right panel">
+      <h3>Danh sách quà</h3>
+      <div class="list" id="list"></div>
+      <div style="height:12px"></div>
+      <div style="font-size:13px;color:var(--muted)">Mẹo: nhập tên quà, tải ảnh hoặc dùng ảnh mặc định. Tổng xác suất sẽ được chuẩn hóa tự động.</div>
+    </div>
+
+    <div style="clear:both"></div>
+  </div>
+
+  <!-- modal cài đặt -->
+  <div class="modal-back" id="modal">
+    <div class="modal panel">
+      <h3>Quản lý túi mù</h3>
+      <div style="height:8px"></div>
+      <div id="editorList"></div>
+      <div style="height:12px"></div>
+      <div style="display:flex;gap:8px;justify-content:flex-end">
+        <button id="addPrizeBtn">Thêm quà</button>
+        <button id="closeModal">Đóng</button>
+      </div>
+    </div>
+  </div>
+
+  <canvas id="confetti"></canvas>
+
+  <script>
+    // --- Data model ---
+    const defaultPrizes = [
+      {id:1,name:'Thẻ quà 100k',prob:25,img:null},
+      {id:2,name:'Voucher 50k',prob:20,img:null},
+      {id:3,name:'Gấu bông',prob:15,img:null},
+      {id:4,name:'Miễn phí vận chuyển',prob:20,img:null},
+      {id:5,name:'Không trúng',prob:20,img:null}
+    ];
+
+    let prizes = load('prizes') || defaultPrizes.slice();
+    let openCount = load('count') || 0;
+
+    // --- DOM ---
+    const bag = document.getElementById('bag');
+    const prizeCard = document.getElementById('prizeCard');
+    const prizeImg = document.getElementById('prizeImg');
+    const prizeName = document.getElementById('prizeName');
+    const listEl = document.getElementById('list');
+    const editorList = document.getElementById('editorList');
+    const modal = document.getElementById('modal');
+    const countEl = document.getElementById('count');
+    const lastResult = document.getElementById('lastResult');
+
+    document.getElementById('configBtn').addEventListener('click', ()=> showModal());
+    document.getElementById('closeModal').addEventListener('click', ()=> hideModal());
+    document.getElementById('addPrizeBtn').addEventListener('click', addPrize);
+    document.getElementById('openBtn').addEventListener('click', ()=> triggerOpen(runOnce));
+    document.getElementById('randomBtn').addEventListener('click', ()=> reveal(randomPick()))
+    document.getElementById('saveBtn').addEventListener('click', ()=> { save('prizes',prizes); alert('Đã lưu cục bộ.')});
+    document.getElementById('loadBtn').addEventListener('click', ()=> { prizes = load('prizes') || prizes; renderAll(); alert('Đã tải.')});
+    document.getElementById('resetBtn').addEventListener('click', ()=> { if(confirm('Đặt lại về mặc định?')){prizes=defaultPrizes.slice(); save('prizes',prizes); renderAll();}})
+
+    bag.addEventListener('click', ()=> triggerOpen(runOnce));
+
+    function load(key){ try{return JSON.parse(localStorage.getItem('bm_'+key));}catch(e){return null} }
+    function save(key,val){ localStorage.setItem('bm_'+key, JSON.stringify(val)); }
+
+    function renderAll(){ renderList(); renderEditor(); countEl.textContent = openCount; }
+
+    function renderList(){ listEl.innerHTML = ''; const total = prizes.reduce((s,p)=>s+p.prob,0);
+      prizes.forEach(p=>{
+        const el = document.createElement('div'); el.className='item';
+        el.innerHTML = `<div style="flex:1"><strong>${escapeHtml(p.name)}</strong><div style='color:var(--muted);font-size:12px'>${Math.round(p.prob*100/total)}% (raw ${p.prob})</div></div><div class='prob'> <button data-id='${p.id}' class='edit'>Sửa</button></div>`;
+        listEl.appendChild(el);
+      });
+      listEl.querySelectorAll('.edit').forEach(b=>b.addEventListener('click', e=> editPrize(e.target.dataset.id)));
+    }
+
+    function renderEditor(){ editorList.innerHTML=''; prizes.forEach(p=>{
+      const row = document.createElement('div'); row.style.display='flex'; row.style.gap='8px'; row.style.marginBottom='8px';
+      row.innerHTML = `
+        <input data-id='name' value='${escapeHtml(p.name)}' style='flex:1' />
+        <input data-id='prob' value='${p.prob}' style='width:82px' />
+        <input type='file' data-id='img' accept='image/*' />
+        <button data-action='del'>Xóa</button>
+      `;
+      editorList.appendChild(row);
+      const nameEl = row.querySelector("[data-id=name]");
+      const probEl = row.querySelector("[data-id=prob]");
+      const imgEl = row.querySelector("[data-id=img]");
+      const delBtn = row.querySelector("[data-action=del]");
+      nameEl.addEventListener('input', ()=> { p.name = nameEl.value; syncEditor(); });
+      probEl.addEventListener('input', ()=> { p.prob = Number(probEl.value)||0; syncEditor(); });
+      imgEl.addEventListener('change', (ev)=>{ const file = ev.target.files[0]; if(!file) return; const reader = new FileReader(); reader.onload = ()=> { p.img = reader.result; syncEditor(); }; reader.readAsDataURL(file); });
+      delBtn.addEventListener('click', ()=>{ if(confirm('Xóa phần tử này?')){ prizes = prizes.filter(x=>x.id!==p.id); syncEditor(); renderEditor(); renderList(); }});
+    })}
+
+    function syncEditor(){ renderList(); save('prizes',prizes); }
+
+    function addPrize(){ const id = Date.now(); const p = {id,name:'Quà mới',prob:10,img:null}; prizes.push(p); renderEditor(); renderList(); }
+
+    function editPrize(id){ showModal(); setTimeout(()=>{
+      // highlight the prize in editor
+      const inputs = editorList.querySelectorAll('input');
+      for(const el of inputs){ if(el.value && el.value.includes('')){} }
+    },120)}
+
+    // --- Random selection with probabilities ---
+    function randomPick(){ const total = prizes.reduce((s,p)=>s+p.prob,0); if(total<=0) return null; const r = Math.random()*total; let acc = 0; for(const p of prizes){ acc += p.prob; if(r <= acc) return p; } return prizes[prizes.length-1]; }
+
+    // --- Opening animation ---
+    let busy=false;
+    function triggerOpen(cb){ if(busy) return; busy=true; bag.classList.add('open'); playSound(); setTimeout(()=>{ cb(); busy=false; bag.classList.remove('open'); },1100); }
+
+    function runOnce(){ const pick = randomPick(); if(!pick) { alert('Không có phần tử'); return; } reveal(pick); }
+
+    function reveal(pick){ // show prize
+      prizeImg.innerHTML = pick.img ? `<img src='${pick.img}' style='width:88px;height:88px;border-radius:8px;object-fit:cover'/>` : '🎁';
+      prizeName.textContent = pick.name;
+      lastResult.innerHTML = `<strong>${escapeHtml(pick.name)}</strong>`;
+      openCount++; countEl.textContent = openCount; save('count', openCount); save('prizes',prizes);
+      // confetti
+      fireConfetti();
+      // record history
+      appendHistory(pick);
+    }
+
+    function appendHistory(pick){ let hist = load('hist') || []; hist.unshift({t:Date.now(),name:pick.name}); hist = hist.slice(0,30); save('hist',hist); }
+
+    // --- Modal ---
+    function showModal(){ modal.classList.add('show'); modal.classList.add('show'); modal.classList.toggle('show', true); modal.style.display='flex'; renderEditor(); }
+    function hideModal(){ modal.classList.remove('show'); modal.style.display='none'; }
+
+    // --- small utilities ---
+    function escapeHtml(s){ return (s+'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":"&#39;"})[c]); }
+
+    // --- confetti (simple) ---
+    const canvas = document.getElementById('confetti'); const ctx = canvas.getContext('2d'); let W=innerWidth,H=innerHeight; canvas.width=W; canvas.height=H; window.addEventListener('resize', ()=>{W=innerWidth;H=innerHeight;canvas.width=W;canvas.height=H});
+    let confs=[];
+    function fireConfetti(){ for(let i=0;i<80;i++){ confs.push({x:Math.random()*W,y:-20,vx:(Math.random()-0.5)*6,vy:2+Math.random()*6,rot:Math.random()*360,s:6+Math.random()*6,c:['#ff4da6','#ffd166','#4ac4ff','#9b5cff'][Math.floor(Math.random()*4)]}); } animate(); }
+    let raf=null; function animate(){ if(raf) cancelAnimationFrame(raf); function frame(){ ctx.clearRect(0,0,W,H); for(const p of confs){ p.x+=p.vx; p.y+=p.vy; p.vy+=0.12; p.rot+=p.vx*2; ctx.save(); ctx.translate(p.x,p.y); ctx.rotate(p.rot*Math.PI/180); ctx.fillStyle=p.c; ctx.fillRect(-p.s/2,-p.s/2,p.s,p.s); ctx.restore(); }
+        confs = confs.filter(p=>p.y < H+40);
+        if(confs.length) raf = requestAnimationFrame(frame); else cancelAnimationFrame(raf);
+    } frame(); }
+
+    // --- sound (tiny beep using WebAudio) ---
+    function playSound(){ try{ const ctx = new (window.AudioContext||window.webkitAudioContext)(); const o = ctx.createOscillator(); const g = ctx.createGain(); o.connect(g); g.connect(ctx.destination); o.type='sine'; o.frequency.value=520; g.gain.value=0.02; o.start(); g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime+0.4); o.stop(ctx.currentTime+0.45);}catch(e){} }
+
+    // --- History list (not UI) ---
+
+    // --- helper: load initial state ---
+    if(!load('prizes')) save('prizes',prizes);
+    renderAll();
+
+    // Optional: allow drag and drop images onto bag to set default image
+    bag.addEventListener('dragover', e=> e.preventDefault());
+    bag.addEventListener('drop', e=>{ e.preventDefault(); const f = e.dataTransfer.files && e.dataTransfer.files[0]; if(f && f.type.startsWith('image/')){ const r=new FileReader(); r.onload=()=>{ prizes[0].img=r.result; save('prizes',prizes); renderAll(); }; r.readAsDataURL(f); } });
+
+    // --- small helpers for exporting/importing via URL (not implemented fully but placeholder) ---
+
+  </script>
+</body>
+</html>
